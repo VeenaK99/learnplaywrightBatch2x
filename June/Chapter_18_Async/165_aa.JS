@@ -11,7 +11,7 @@ function apiCall(name) {
     return new Promise(function (resolve) {
         setTimeout(function () {
             resolve(name, "200 OK")
-        },1000);
+        }, 1000);
     })
 }
 
@@ -29,7 +29,7 @@ async function seqTest() {
     let r3 = await apiCall("Report");
     console.log(r3);
 
-    console.log("time: ~"+ (Date.now()-start)+"ms");
+    console.log("time: ~" + (Date.now() - start) + "ms");
 }
 
 seqTest();

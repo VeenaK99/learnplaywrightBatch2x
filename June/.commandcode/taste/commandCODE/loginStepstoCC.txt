@@ -1,0 +1,5 @@
+
+cmdc status 
+cmdc login
+ OR $env:COMMAND_CODE_API_KEY="your api key "
+ cmdc

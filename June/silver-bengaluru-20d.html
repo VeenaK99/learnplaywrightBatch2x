@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bengaluru Silver Rate — Last 20 Days</title>
+<style>
+  :root{
+    --bg:#f7f8fa;
+    --card:#ffffff;
+    --ink:#171a1f;
+    --muted:#7d848f;
+    --line:#e4e7ec;
+    --s:"#5b6b8c";
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:32px 20px 48px;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header{margin-bottom:24px}
+  h1{
+    font-size:26px;font-weight:650;letter-spacing:-.4px;
+    margin:0 0 6px;
+  }
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+    margin:22px 0 20px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;
+  }
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:6px}
+  .stat .value{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat .delta{font-size:12px;margin-top:3px;color:var(--muted)}
+  .down{color:#b3402f}
+  .up{color:#2c7a4b}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px 16px 10px;position:relative;
+  }
+  .legend{display:flex;gap:22px;padding:0 10px 12px;font-size:13px}
+  .legend span{display:flex;align-items:center;gap:8px;color:#4a4f57}
+  .swatch{width:13px;height:3px;border-radius:2px;display:inline-block}
+  svg{width:100%;height:auto;display:block;touch-action:none}
+  .tip{
+    position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:#1d222b;color:#eef1f6;border-radius:9px;padding:9px 12px;
+    font-size:12.5px;line-height:1.55;white-space:nowrap;
+    box-shadow:0 6px 22px rgba(0,0,0,.2);z-index:5;
+    transform:translate(-50%,-100%);
+  }
+  .tip b{font-weight:600}
+  .tip .r{color:#a8bce0}
+  footer{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.7}
+  @media(max-width:620px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    h1{font-size:21px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Silver Rate in Bengaluru</h1>
+    <p class="sub">Last 20 days · rupees per gram · 99.9% pure</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="legend">
+      <span><i class="swatch" style="background:#5b6b8c"></i>Silver 99.9% / gram</span>
+    </div>
+    <svg id="chart" viewBox="0 0 900 440" role="img" aria-label="Line chart of silver price per gram in Bengaluru over the last 20 days"></svg>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <footer>
+    Source: SilverJi Bengaluru daily archive (MCX &amp; IBJA benchmarked, per gram, before GST and making charges).
+    Hollow points are weekends, where the last traded rate is carried forward.
+  </footer>
+</div>
+
+<script>
+const DATA = [
+  {d:"Nov 14", v:195.58, cf:true },
+  {d:"Nov 15", v:195.58, cf:true },
+  {d:"Nov 16", v:190.57},
+  {d:"Nov 17", v:190.57},
+  {d:"Nov 18", v:185.55},
+  {d:"Nov 19", v:180.54},
+  {d:"Nov 20", v:175.52},
+  {d:"Nov 21", v:175.52, cf:true },
+  {d:"Nov 22", v:175.52, cf:true },
+  {d:"Nov 23", v:175.52},
+  {d:"Nov 24", v:175.52},
+  {d:"Nov 25", v:165.49},
+  {d:"Nov 26", v:165.49},
+  {d:"Nov 27", v:170.51},
+  {d:"Nov 28", v:170.51, cf:true },
+  {d:"Nov 29", v:170.51, cf:true },
+  {d:"Nov 30", v:175.52},
+  {d:"Dec 01", v:175.52},
+  {d:"Dec 02", v:170.51},
+  {d:"Dec 03", v:175.52}
+];
+
+const svg = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+
+const W = 900, H = 440;
+const P = { top: 24, right: 58, bottom: 52, left: 74 };
+const iw = W - P.left - P.right;
+const ih = H - P.top - P.bottom;
+
+const yMin = 160, yMax = 202;
+
+const x = i => P.left + (iw * i) / (DATA.length - 1);
+const y = v => P.top + ih - ((v - yMin) / (yMax - yMin)) * ih;
+
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(n);
+  return n;
+}
+
+const fmt = v => "₹" + v.toFixed(2);
+const fmtKg = v => "₹" + Math.round(v * 1000).toLocaleString("en-IN");
+
+// grid + y labels
+for (let v = 160; v <= 200; v += 5) {
+  el("line", {
+    x1: P.left, x2: W - P.right, y1: y(v), y2: y(v),
+    stroke: "#e4e7ec", "stroke-width": 1,
+    "stroke-dasharray": v === 160 ? "none" : "3 4"
+  });
+  const t = el("text", {
+    x: P.left - 14, y: y(v) + 4,
+    "text-anchor": "end", fill: "#7d848f", "font-size": 12,
+    "font-family": "inherit"
+  });
+  t.textContent = "₹" + v;
+}
+
+// x labels
+DATA.forEach((pt, i) => {
+  if (i % 3 !== 0 && i !== DATA.length - 1) return;
+  const t = el("text", {
+    x: x(i), y: H - P.bottom + 26,
+    "text-anchor": "middle", fill: "#7d848f", "font-size": 12,
+    "font-family": "inherit"
+  });
+  t.textContent = pt.d;
+});
+
+const defs = el("defs", {});
+const grad = el("linearGradient", { id: "fade", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+el("stop", { offset: "0%", "stop-color": "#5b6b8c", "stop-opacity": .18 }, grad);
+el("stop", { offset: "100%", "stop-color": "#5b6b8c", "stop-opacity": 0 }, grad);
+
+const areaPts = DATA.map((p, i) => `${x(i)},${y(p.v)}`).join(" ");
+el("polygon", {
+  points: `${P.left},${P.top + ih} ${areaPts} ${W - P.right},${P.top + ih}`,
+  fill: "url(#fade)"
+});
+
+el("polyline", {
+  points: areaPts, fill: "none", stroke: "#5b6b8c",
+  "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round"
+});
+
+DATA.forEach((p, i) => {
+  el("circle", {
+    cx: x(i), cy: y(p.v), r: p.cf ? 2.6 : 3.2,
+    fill: p.cf ? "#fff" : "#5b6b8c",
+    stroke: "#5b6b8c", "stroke-width": p.cf ? 1.6 : 0
+  });
+});
+
+const hoverLine = el("line", {
+  y1: P.top, y2: P.top + ih, stroke: "#c3c9d4",
+  "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0
+});
+const dot = el("circle", { r: 5, fill: "#5b6b8c", stroke: "#fff", "stroke-width": 2, opacity: 0 });
+
+const overlay = el("rect", {
+  x: P.left, y: P.top, width: iw, height: ih,
+  fill: "transparent", style: "cursor:crosshair"
+});
+
+function show(evt) {
+  const r = svg.getBoundingClientRect();
+  const px = ((evt.clientX - r.left) / r.width) * W;
+  let i = Math.round(((px - P.left) / iw) * (DATA.length - 1));
+  i = Math.max(0, Math.min(DATA.length - 1, i));
+  const p = DATA[i];
+
+  hoverLine.setAttribute("x1", x(i));
+  hoverLine.setAttribute("x2", x(i));
+  hoverLine.setAttribute("opacity", 1);
+  dot.setAttribute("cx", x(i));
+  dot.setAttribute("cy", y(p.v));
+  dot.setAttribute("opacity", 1);
+
+  tip.innerHTML =
+    `<b>${p.d} 2026</b>${p.cf ? ' <span style="opacity:.6">(weekend)</span>' : ""}<br>` +
+    `<span class="r">${fmt(p.v)}</span> / gram<br>` +
+    `<span style="opacity:.75">${fmtKg(p.v)}</span> / kg`;
+  tip.style.opacity = 1;
+
+  const rect = svg.parentElement.getBoundingClientRect();
+  const cx = r.left - rect.left + (x(i) / W) * r.width;
+  const cy = r.top - rect.top + (y(p.v) / H) * r.height;
+  tip.style.left = Math.min(Math.max(cx, 90), rect.width - 90) + "px";
+  tip.style.top = (cy - 14) + "px";
+}
+
+function hide() {
+  hoverLine.setAttribute("opacity", 0);
+  dot.setAttribute("opacity", 0);
+  tip.style.opacity = 0;
+}
+
+overlay.addEventListener("mousemove", show);
+overlay.addEventListener("mouseleave", hide);
+
+const first = DATA[0], last = DATA[DATA.length - 1];
+const hi = DATA.reduce((a, b) => (b.v > a.v ? b : a));
+const lo = DATA.reduce((a, b) => (b.v < a.v ? b : a));
+const chg = ((last.v - first.v) / first.v) * 100;
+
+document.getElementById("stats").innerHTML = `
+  <div class="stat">
+    <div class="label">Today</div>
+    <div class="value">${fmt(last.v)}</div>
+    <div class="delta ${chg < 0 ? "down" : "up"}">${chg < 0 ? "▼" : "▲"} ${Math.abs(chg).toFixed(1)}% over 20d</div>
+  </div>
+  <div class="stat">
+    <div class="label">Per kg</div>
+    <div class="value">${fmtKg(last.v)}</div>
+    <div class="delta">today</div>
+  </div>
+  <div class="stat">
+    <div class="label">20-day high</div>
+    <div class="value">${fmt(hi.v)}</div>
+    <div class="delta">${hi.d}</div>
+  </div>
+  <div class="stat">
+    <div class="label">20-day low</div>
+    <div class="value">${fmt(lo.v)}</div>
+    <div class="delta">${lo.d}</div>
+  </div>
+`;
+</script>
+</body>
+</html>

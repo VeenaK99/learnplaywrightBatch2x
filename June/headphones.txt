@@ -1,0 +1,38 @@
+HEADPHONE / EARPHONE BUYING NOTES
+Budget: Rs 1000
+=================================
+
+WHERE TO BUY
+------------
+- Amazon.in .......... widest range, 7-day no-questions returns, fastest delivery (DEFAULT)
+- Flipkart ........... often Rs 100-500 cheaper in sales, stricter returns
+- Croma / Reliance .. buy offline to listen first (fit + sound are personal)
+- HeadphoneZone.in .. best for Rs 3000+, good reviews and auditions
+- Brand stores ...... boAt / JBL / Sony, slightly pricier, easiest warranty
+
+WARNING: on Amazon always check seller is "Appario" or the brand's official
+store. Counterfeit JBL/Sony is common. Never chase the Rs 50 cheaper listing
+from a random seller.
+
+
+AT Rs 1000: WIRED BEATS WIRELESS
+---------------------------------
+TWS at this price has bad battery, bad mic, and dies within ~1 year.
+Wired gives far more sound quality per rupee.
+
+WIRED PICKS
+-----------
+- boAt Bassheads 100 .... Rs 300-400 .... bass heavy, ridiculously good value
+- JBL C50HI ............. Rs 600-700 .... cleaner, more balanced than boAt
+- Realme Buds 2 ......... Rs 600 ........ solid all-rounder, decent mic
+
+TWS PICKS (if you must)
+-----------------------
+- boAt Airdopes 131 .... ~Rs 999 on sale .... acceptable, ~1 year lifespan
+- pTron Bassbuds ....... Rs 700-900 ......... budget, fine for calls
+
+
+FINAL PICK
+----------
+- Balanced sound  -> JBL C50HI
+- Want bass thump -> boAt Bassheads 100 (only Rs 400)

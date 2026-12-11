@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bengaluru Gold Rate — Last 20 Days</title>
+<style>
+  :root{
+    --bg:#faf8f4;
+    --card:#ffffff;
+    --ink:#1d1a16;
+    --muted:#8a8175;
+    --line:#e7e1d7;
+    --g24:#b8860b;
+    --g22:#c2703c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    padding:32px 20px 48px;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  header{margin-bottom:24px}
+  h1{
+    font-size:26px;font-weight:650;letter-spacing:-.4px;
+    margin:0 0 6px;
+  }
+  .sub{color:var(--muted);font-size:14px;margin:0}
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+    margin:22px 0 20px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;
+  }
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:6px}
+  .stat .value{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+  .stat .delta{font-size:12px;margin-top:3px;color:var(--muted)}
+  .down{color:#b3402f}
+  .up{color:#2c7a4b}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px 16px 10px;position:relative;
+  }
+  .legend{display:flex;gap:22px;padding:0 10px 12px;font-size:13px}
+  .legend span{display:flex;align-items:center;gap:8px;color:#4a443c}
+  .swatch{width:13px;height:3px;border-radius:2px;display:inline-block}
+  svg{width:100%;height:auto;display:block;touch-action:none}
+  .tip{
+    position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;
+    background:#221f1a;color:#f6f1e8;border-radius:9px;padding:9px 12px;
+    font-size:12.5px;line-height:1.55;white-space:nowrap;
+    box-shadow:0 6px 22px rgba(0,0,0,.22);z-index:5;
+    transform:translate(-50%,-100%);
+  }
+  .tip b{font-weight:600}
+  .tip .r24{color:#e8bf5a}
+  .tip .r22{color:#e8a877}
+  footer{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.7}
+  @media(max-width:620px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    h1{font-size:21px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gold Rate in Bengaluru</h1>
+    <p class="sub">Last 20 days · rupees per gram · 22K &amp; 24K</p>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="legend">
+      <span><i class="swatch" style="background:#b8860b"></i>24K (99.9%)</span>
+      <span><i class="swatch" style="background:#c2703c"></i>22K (91.6%)</span>
+    </div>
+    <svg id="chart" viewBox="0 0 900 440" role="img" aria-label="Line chart of 24K and 22K gold price per gram in Bengaluru over the last 20 days"></svg>
+    <div class="tip" id="tip"></div>
+  </div>
+
+  <footer>
+    Source: SilverJi Bengaluru daily archive (jeweller-quoted, per gram, before GST and making charges).
+    Hollow points are weekends, where the last traded rate is carried forward.
+  </footer>
+</div>
+
+<script>
+const DATA = [
+  {d:"Nov 14", k24:13803.29, k22:12643.81, cf:true },
+  {d:"Nov 15", k24:13803.29, k22:12643.81, cf:true },
+  {d:"Nov 16", k24:13721.04, k22:12568.47},
+  {d:"Nov 17", k24:13644.81, k22:12498.65},
+  {d:"Nov 18", k24:13365.98, k22:12243.24},
+  {d:"Nov 19", k24:13108.21, k22:12007.12},
+  {d:"Nov 20", k24:12594.67, k22:11536.72},
+  {d:"Nov 21", k24:12545.52, k22:11491.70, cf:true },
+  {d:"Nov 22", k24:12545.52, k22:11491.70, cf:true },
+  {d:"Nov 23", k24:12693.97, k22:11627.68},
+  {d:"Nov 24", k24:12818.34, k22:11741.60},
+  {d:"Nov 25", k24:12364.98, k22:11326.32},
+  {d:"Nov 26", k24:12517.44, k22:11465.98},
+  {d:"Nov 27", k24:12878.52, k22:11796.72},
+  {d:"Nov 28", k24:12824.36, k22:11747.11, cf:true },
+  {d:"Nov 29", k24:12824.36, k22:11747.11, cf:true },
+  {d:"Nov 30", k24:12742.11, k22:11671.77},
+  {d:"Dec 01", k24:12637.80, k22:11576.23},
+  {d:"Dec 02", k24:12709.01, k22:11641.45},
+  {d:"Dec 03", k24:12862.47, k22:11782.02}
+];
+
+const svg = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+
+const W = 900, H = 440;
+const P = { top: 24, right: 58, bottom: 52, left: 74 };
+const iw = W - P.left - P.right;
+const ih = H - P.top - P.bottom;
+
+const yMin = 11200, yMax = 14100;
+
+const x = i => P.left + (iw * i) / (DATA.length - 1);
+const y = v => P.top + ih - ((v - yMin) / (yMax - yMin)) * ih;
+
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(n);
+  return n;
+}
+
+const fmt = v => "₹" + Math.round(v).toLocaleString("en-IN");
+
+// horizontal grid + y labels
+const step = 500;
+for (let v = 11500; v <= 14000; v += step) {
+  el("line", {
+    x1: P.left, x2: W - P.right, y1: y(v), y2: y(v),
+    stroke: "#e7e1d7", "stroke-width": 1,
+    "stroke-dasharray": v === 11500 ? "none" : "3 4"
+  });
+  const t = el("text", {
+    x: P.left - 14, y: y(v) + 4,
+    "text-anchor": "end", fill: "#8a8175", "font-size": 12,
+    "font-family": "inherit"
+  });
+  t.textContent = (v / 1000).toFixed(1) + "k";
+}
+
+// x labels (every other day + last)
+DATA.forEach((pt, i) => {
+  if (i % 3 !== 0 && i !== DATA.length - 1) return;
+  const t = el("text", {
+    x: x(i), y: H - P.bottom + 26,
+    "text-anchor": "middle", fill: "#8a8175", "font-size": 12,
+    "font-family": "inherit"
+  });
+  t.textContent = pt.d;
+});
+
+// area fill under 24K
+const areaPts = DATA.map((p, i) => `${x(i)},${y(p.k24)}`).join(" ");
+el("polygon", {
+  points: `${P.left},${P.top + ih} ${areaPts} ${W - P.right},${P.top + ih}`,
+  fill: "url(#fade)", opacity: .9
+});
+
+const defs = el("defs", {});
+const grad = el("linearGradient", { id: "fade", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+el("stop", { offset: "0%", "stop-color": "#b8860b", "stop-opacity": .16 }, grad);
+el("stop", { offset: "100%", "stop-color": "#b8860b", "stop-opacity": 0 }, grad);
+
+// lines
+function line(key, color) {
+  const pts = DATA.map((p, i) => `${x(i)},${y(p[key])}`).join(" ");
+  el("polyline", {
+    points: pts, fill: "none", stroke: color,
+    "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round"
+  });
+}
+line("k22", "#c2703c");
+line("k24", "#b8860b");
+
+// points
+DATA.forEach((p, i) => {
+  el("circle", {
+    cx: x(i), cy: y(p.k24), r: p.cf ? 2.6 : 3.2,
+    fill: p.cf ? "#fff" : "#b8860b",
+    stroke: "#b8860b", "stroke-width": p.cf ? 1.6 : 0
+  });
+});
+
+// hover layer
+const hoverLine = el("line", {
+  y1: P.top, y2: P.top + ih, stroke: "#c9c1b4",
+  "stroke-width": 1, "stroke-dasharray": "4 3", opacity: 0
+});
+const dot24 = el("circle", { r: 5, fill: "#b8860b", stroke: "#fff", "stroke-width": 2, opacity: 0 });
+const dot22 = el("circle", { r: 5, fill: "#c2703c", stroke: "#fff", "stroke-width": 2, opacity: 0 });
+
+const overlay = el("rect", {
+  x: P.left, y: P.top, width: iw, height: ih,
+  fill: "transparent", style: "cursor:crosshair"
+});
+
+function show(evt) {
+  const r = svg.getBoundingClientRect();
+  const px = ((evt.clientX - r.left) / r.width) * W;
+  let i = Math.round(((px - P.left) / iw) * (DATA.length - 1));
+  i = Math.max(0, Math.min(DATA.length - 1, i));
+  const p = DATA[i];
+
+  hoverLine.setAttribute("x1", x(i));
+  hoverLine.setAttribute("x2", x(i));
+  hoverLine.setAttribute("opacity", 1);
+
+  dot24.setAttribute("cx", x(i)); dot24.setAttribute("cy", y(p.k24)); dot24.setAttribute("opacity", 1);
+  dot22.setAttribute("cx", x(i)); dot22.setAttribute("cy", y(p.k22)); dot22.setAttribute("opacity", 1);
+
+  tip.innerHTML =
+    `<b>${p.d} 2026</b>${p.cf ? ' <span style="opacity:.6">(weekend)</span>' : ""}<br>` +
+    `<span class="r24">24K</span> ${fmt(p.k24)}<br>` +
+    `<span class="r22">22K</span> ${fmt(p.k22)}`;
+  tip.style.opacity = 1;
+
+  const rect = svg.parentElement.getBoundingClientRect();
+  const cx = r.left - rect.left + (x(i) / W) * r.width;
+  const cy = r.top - rect.top + (Math.min(y(p.k24), y(p.k22)) / H) * r.height;
+  tip.style.left = Math.min(Math.max(cx, 90), rect.width - 90) + "px";
+  tip.style.top = (cy - 14) + "px";
+}
+
+function hide() {
+  hoverLine.setAttribute("opacity", 0);
+  dot24.setAttribute("opacity", 0);
+  dot22.setAttribute("opacity", 0);
+  tip.style.opacity = 0;
+}
+
+overlay.addEventListener("mousemove", show);
+overlay.addEventListener("mouseleave", hide);
+
+// stats
+const first = DATA[0], last = DATA[DATA.length - 1];
+const hi = DATA.reduce((a, b) => (b.k24 > a.k24 ? b : a));
+const lo = DATA.reduce((a, b) => (b.k24 < a.k24 ? b : a));
+const chg = ((last.k24 - first.k24) / first.k24) * 100;
+
+document.getElementById("stats").innerHTML = `
+  <div class="stat">
+    <div class="label">24K today</div>
+    <div class="value">${fmt(last.k24)}</div>
+    <div class="delta ${chg < 0 ? "down" : "up"}">${chg < 0 ? "▼" : "▲"} ${Math.abs(chg).toFixed(1)}% over 20d</div>
+  </div>
+  <div class="stat">
+    <div class="label">22K today</div>
+    <div class="value">${fmt(last.k22)}</div>
+    <div class="delta">per gram</div>
+  </div>
+  <div class="stat">
+    <div class="label">20-day high</div>
+    <div class="value">${fmt(hi.k24)}</div>
+    <div class="delta">${hi.d}</div>
+  </div>
+  <div class="stat">
+    <div class="label">20-day low</div>
+    <div class="value">${fmt(lo.k24)}</div>
+    <div class="delta">${lo.d}</div>
+  </div>
+`;
+</script>
+</body>
+</html>
